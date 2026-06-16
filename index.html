@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS50 Side Coach — Banking PM Edition</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f4;
+    --bg3: #eeede9;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #9d9d99;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-dark: #0C447C;
+    --green-light: #EAF3DE;
+    --green-dark: #27500A;
+    --amber-light: #FAEEDA;
+    --amber-dark: #633806;
+    --red-light: #FCEBEB;
+    --red-dark: #A32D2D;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --text: #f0efe9;
+      --text2: #a8a8a4;
+      --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --blue: #378ADD;
+      --blue-light: #0c2d4a;
+      --blue-dark: #85B7EB;
+      --green-light: #173404;
+      --green-dark: #C0DD97;
+      --amber-light: #412402;
+      --amber-dark: #FAC775;
+      --red-light: #3a1515;
+      --red-dark: #F09595;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1rem;
+    font-size: 15px;
+  }
+  .app {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    overflow: hidden;
+  }
+  .header {
+    padding: 1.25rem 1.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 20px; flex-shrink: 0;
+  }
+  .header-text h1 { font-size: 17px; font-weight: 500; color: var(--text); }
+  .header-text p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 0.5px solid var(--border);
+    margin: 1rem 0 0;
+    padding: 0 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+    user-select: none;
+  }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab .ti { font-size: 14px; }
+  .notif-dot {
+    background: #E24B4A; color: #fff;
+    font-size: 10px; padding: 1px 5px;
+    border-radius: 10px; margin-left: 2px;
+    display: none; line-height: 1.4;
+  }
+  .panel { display: none; padding: 1.25rem 1.5rem 1.5rem; }
+  .panel.active { display: block; }
+
+  /* ── PROGRESS ── */
+  .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-box { background: var(--bg2); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 500; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .section-label {
+    font-size: 11px; font-weight: 500; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .streak-row { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .sday {
+    width: 34px; height: 34px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500;
+  }
+  .sday-done { background: var(--green-light); color: var(--green-dark); }
+  .sday-miss { background: var(--bg2); color: var(--text3); }
+  .sday-today { background: var(--blue); color: #fff; }
+  .sday-future { background: var(--bg2); color: var(--border2); border: 0.5px dashed var(--border2); }
+  .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 10px; }
+  .week-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .week-card:hover { border-color: var(--border2); }
+  .week-card:active { transform: scale(0.98); }
+  .week-card.current { border: 1.5px solid var(--blue); }
+  .week-card.done { opacity: 0.65; }
+  .wk-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .wk-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; line-height: 1.3; }
+  .wk-psets { font-size: 11px; color: var(--text3); margin-bottom: 6px; line-height: 1.4; }
+  .wk-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 2px 7px; border-radius: 20px; font-weight: 500;
+  }
+  .badge-todo { background: var(--bg2); color: var(--text2); }
+  .badge-active { background: var(--green-light); color: var(--green-dark); }
+  .badge-done { background: var(--bg3); color: var(--text3); }
+  .badge-high { background: var(--blue-light); color: var(--blue-dark); }
+  .wk-links { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .wk-link {
+    font-size: 11px; color: var(--blue);
+    text-decoration: none; display: flex; align-items: center; gap: 3px;
+  }
+  .wk-link:hover { text-decoration: underline; }
+  .progress-bar { height: 3px; background: var(--bg2); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 4px; transition: width 0.3s; }
+
+  /* ── NOTIFICATIONS ── */
+  .notif-list { display: flex; flex-direction: column; gap: 8px; }
+  .notif-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: translateY(0); } }
+  .notif-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+  .ni-blue { background: var(--blue-light); color: var(--blue); }
+  .ni-green { background: var(--green-light); color: var(--green-dark); }
+  .ni-amber { background: var(--amber-light); color: var(--amber-dark); }
+  .ni-red { background: var(--red-light); color: var(--red-dark); }
+  .notif-body { flex: 1; min-width: 0; }
+  .notif-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .notif-sub { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .notif-time { font-size: 11px; color: var(--text3); flex-shrink: 0; padding-top: 2px; }
+  .dismiss-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 0; line-height: 1; flex-shrink: 0; }
+  .dismiss-btn:hover { color: var(--text); }
+  .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--text2); font-size: 13px; }
+  .empty-state .ti { font-size: 24px; display: block; margin-bottom: 8px; color: var(--text3); }
+
+  /* ── REMINDERS ── */
+  .reminder-form {
+    background: var(--bg2); border-radius: var(--radius-lg);
+    padding: 14px; margin-bottom: 1.25rem;
+  }
+  .form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .form-row:last-child { margin-bottom: 0; }
+  input[type="text"], input[type="time"], select {
+    font-size: 13px; padding: 8px 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg); color: var(--text);
+    font-family: var(--font);
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="time"]:focus, select:focus {
+    border-color: var(--blue);
+  }
+  .flex-grow { flex: 1; min-width: 100px; }
+  .btn-primary {
+    padding: 8px 16px; font-size: 13px;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius);
+    cursor: pointer; font-weight: 500; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+    font-family: var(--font);
+  }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .reminder-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 0; border-bottom: 0.5px solid var(--border);
+  }
+  .reminder-item:last-child { border-bottom: none; }
+  .r-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+  .r-label { flex: 1; font-size: 13px; color: var(--text); }
+  .r-time { font-size: 12px; color: var(--text2); flex-shrink: 0; }
+  .r-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 14px; padding: 4px; line-height: 1; border-radius: 4px; }
+  .r-del:hover { color: #A32D2D; background: var(--red-light); }
+
+  /* ── NOTES ── */
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tag-chip {
+    padding: 4px 10px; border-radius: 20px; font-size: 12px;
+    cursor: pointer; border: 0.5px solid var(--border);
+    color: var(--text2); background: var(--bg);
+    transition: all 0.12s; user-select: none;
+  }
+  .tag-chip.sel { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .tag-chip:hover:not(.sel) { border-color: var(--border2); color: var(--text); }
+  textarea {
+    width: 100%; font-size: 13px; padding: 10px 12px;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text);
+    resize: none; line-height: 1.6; min-height: 76px;
+    font-family: var(--font); outline: none; transition: border-color 0.15s;
+  }
+  textarea:focus { border-color: var(--blue); }
+  .notes-list { display: flex; flex-direction: column; gap: 8px; }
+  .note-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .note-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .note-week-tag { font-size: 11px; background: var(--blue-light); color: var(--blue-dark); padding: 2px 8px; border-radius: 20px; }
+  .note-date { font-size: 11px; color: var(--text3); }
+  .note-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .note-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px; }
+  .note-del:hover { color: #A32D2D; background: var(--red-light); }
+
+  /* ── COACH ── */
+  .coach-bubble {
+    background: var(--bg2); border-radius: var(--radius-lg);
+    padding: 14px 16px; margin-bottom: 1.25rem;
+    border-left: 3px solid var(--blue);
+  }
+  .coach-bubble p { font-size: 13px; color: var(--text); line-height: 1.65; }
+  .quick-prompt-btn {
+    width: 100%; padding: 10px 14px; font-size: 13px;
+    background: transparent; border: 0.5px solid var(--border2);
+    border-radius: var(--radius); color: var(--text);
+    cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.15s; margin-bottom: 6px;
+    font-family: var(--font); line-height: 1.4;
+  }
+  .quick-prompt-btn:hover { background: var(--bg2); border-color: var(--blue); }
+  .quick-prompt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .quick-prompt-btn .ti { color: var(--blue); font-size: 15px; flex-shrink: 0; }
+  .ai-resp {
+    background: var(--bg2); border-radius: var(--radius);
+    padding: 14px; margin-top: 10px; font-size: 13px;
+    color: var(--text); line-height: 1.65; display: none;
+    white-space: pre-wrap;
+  }
+  .thinking { color: var(--text3); font-style: italic; }
+  .custom-input-wrap { display: flex; gap: 8px; margin-top: 10px; }
+  .custom-input-wrap input { flex: 1; font-size: 13px; }
+  .section-divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="logo"><i class="ti ti-school" aria-hidden="true"></i></div>
+    <div class="header-text">
+      <h1>CS50 side coach</h1>
+      <p>Banking PM edition · CS50x 2026 · deadline 31 Dec 2026</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('progress')">
+      <i class="ti ti-chart-bar"></i> Progress
+    </div>
+    <div class="tab" onclick="switchTab('notifications')">
+      <i class="ti ti-bell"></i> Alerts
+      <span class="notif-dot" id="notif-badge"></span>
+    </div>
+    <div class="tab" onclick="switchTab('reminders')">
+      <i class="ti ti-clock"></i> Reminders
+    </div>
+    <div class="tab" onclick="switchTab('notes')">
+      <i class="ti ti-notes"></i> Notes
+    </div>
+    <div class="tab" onclick="switchTab('coach')">
+      <i class="ti ti-robot"></i> Ask coach
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="tab-progress" class="panel active">
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-weeks">0</div>
+        <div class="stat-lbl">psets done</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-streak">0</div>
+        <div class="stat-lbl">day streak</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-pct">0%</div>
+        <div class="stat-lbl">complete</div>
+      </div>
+    </div>
+
+    <div class="section-label">7-day activity</div>
+    <div class="streak-row" id="streak-row"></div>
+
+    <div class="section-label">curriculum — tap a card to mark progress</div>
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="tab-notifications" class="panel">
+    <div class="notif-list" id="notif-list"></div>
+  </div>
+
+  <!-- REMINDERS -->
+  <div id="tab-reminders" class="panel">
+    <div class="section-label">add reminder</div>
+    <div class="reminder-form">
+      <div class="form-row">
+        <input type="text" id="rem-label" class="flex-grow" placeholder="e.g. Week 6 Python pset block">
+      </div>
+      <div class="form-row">
+        <select id="rem-day">
+          <option>Mon</option><option>Tue</option><option>Wed</option>
+          <option>Thu</option><option>Fri</option><option selected>Sat</option><option>Sun</option>
+        </select>
+        <input type="time" id="rem-time" value="07:00">
+        <button class="btn-primary" onclick="addReminder()">
+          <i class="ti ti-plus"></i> Add
+        </button>
+      </div>
+    </div>
+    <div class="section-label">your reminders</div>
+    <div id="reminder-list"></div>
+  </div>
+
+  <!-- NOTES -->
+  <div id="tab-notes" class="panel">
+    <div class="section-label">tag to a week</div>
+    <div class="tag-row" id="week-tags"></div>
+    <textarea id="note-input" placeholder="Quick thought, insight, or struggle from today's session..."></textarea>
+    <div style="margin-top:8px;margin-bottom:1.25rem">
+      <button class="btn-primary" onclick="addNote()">
+        <i class="ti ti-plus"></i> Save note
+      </button>
+    </div>
+    <div class="section-label">saved notes</div>
+    <div class="notes-list" id="notes-list"></div>
+  </div>
+
+  <!-- COACH -->
+  <div id="tab-coach" class="panel">
+    <div class="coach-bubble">
+      <p>I'm your CS50 accountability coach. Ask me anything about where to focus, what to skip, or how to apply this at the bank. Answers are tailored to your current week.</p>
+    </div>
+    <div class="section-label">quick prompts</div>
+    <button class="quick-prompt-btn" onclick="askCoach(this,'focus')">
+      <i class="ti ti-arrow-right"></i>
+      What matters most from my current week?
+    </button>
+    <button class="quick-prompt-btn" onclick="askCoach(this,'project')">
+      <i class="ti ti-arrow-right"></i>
+      Suggest a banking project for my current level ↗
+    </button>
+    <button class="quick-prompt-btn" onclick="askCoach(this,'behind')">
+      <i class="ti ti-arrow-right"></i>
+      I'm falling behind — motivate me honestly ↗
+    </button>
+    <button class="quick-prompt-btn" onclick="askCoach(this,'devs')">
+      <i class="ti ti-arrow-right"></i>
+      How does this change how I work with my devs? ↗
+    </button>
+    <hr class="section-divider">
+    <div class="section-label">ask anything</div>
+    <div class="custom-input-wrap">
+      <input type="text" id="custom-q" placeholder="Type your question..." onkeydown="if(event.key==='Enter') askCustom()">
+      <button class="btn-primary" onclick="askCustom()"><i class="ti ti-send"></i></button>
+    </div>
+    <div class="ai-resp" id="coach-response"></div>
+  </div>
+</div>
+
+<script>
+// ── CURRICULUM DATA (CS50x 2026) ──────────────────────────────────────────
+const WEEKS = [
+  {
+    label: "Week 0", title: "Scratch", lang: "Scratch", roi: "low",
+    topics: "Computational thinking, algorithms, functions, loops, events",
+    psets: ["Starting from Scratch"],
+    psetLinks: ["https://cs50.harvard.edu/x/psets/0/scratch/"],
+    weekLink: "https://cs50.harvard.edu/x/weeks/0/",
+    psetLink: "https://cs50.harvard.edu/x/psets/0/",
+    pmNote: "Fun warmup. Don't overthink it — build anything, just ship it."
+  },
+  {
+    label: "Week 1", title: "C", lang: "C", roi: "medium",
+    topics: "Variables, types, conditionals, loops, functions, compiling",
+    psets: ["Hello, It's Me", "Mario (pick one)", "Cash or Credit"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/1/me/",
+      "https://cs50.harvard.edu/x/psets/1/mario/more/",
+      "https://cs50.harvard.edu/x/psets/1/credit/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/1/",
+    psetLink: "https://cs50.harvard.edu/x/psets/1/",
+    pmNote: "Credit is the pick for PM — it maps perfectly to bank card validation logic."
+  },
+  {
+    label: "Week 2", title: "Arrays", lang: "C", roi: "medium",
+    topics: "Arrays, strings, command-line args, cryptography",
+    psets: ["Scrabble", "Caesar or Substitution", "Wordle50"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/2/scrabble/",
+      "https://cs50.harvard.edu/x/psets/2/substitution/",
+      "https://cs50.harvard.edu/x/psets/2/wordle50/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/2/",
+    psetLink: "https://cs50.harvard.edu/x/psets/2/",
+    pmNote: "The crypto psets mirror how banks mask card numbers. Good intuition builder."
+  },
+  {
+    label: "Week 3", title: "Algorithms", lang: "C", roi: "medium",
+    topics: "Linear/binary search, bubble/merge sort, O notation, recursion",
+    psets: ["Sort (analysis)", "Plurality or Runoff or Tideman"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/3/sort/",
+      "https://cs50.harvard.edu/x/psets/3/tideman/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/3/",
+    psetLink: "https://cs50.harvard.edu/x/psets/3/",
+    pmNote: "Big-O is the language your engineers use to justify technical decisions. Learn it here."
+  },
+  {
+    label: "Week 4", title: "Memory", lang: "C", roi: "low",
+    topics: "Pointers, memory allocation, file I/O, images",
+    psets: ["Volume", "Filter (less or more)", "Recover"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/4/volume/",
+      "https://cs50.harvard.edu/x/psets/4/filter/more/",
+      "https://cs50.harvard.edu/x/psets/4/recover/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/4/",
+    psetLink: "https://cs50.harvard.edu/x/psets/4/",
+    pmNote: "Dense and low direct ROI — understand the concepts, don't sweat perfection."
+  },
+  {
+    label: "Week 5", title: "Data Structures", lang: "C", roi: "medium",
+    topics: "Linked lists, trees, hash tables, tries, queues, stacks",
+    psets: ["Inheritance", "Speller"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/5/inheritance/",
+      "https://cs50.harvard.edu/x/psets/5/speller/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/5/",
+    psetLink: "https://cs50.harvard.edu/x/psets/5/",
+    pmNote: "Hash tables underpin every fast lookup in banking systems. Pay attention to trade-offs."
+  },
+  {
+    label: "Week 6", title: "Python", lang: "Python", roi: "high",
+    topics: "Python syntax, files, CSV, PIL, speech recognition, APIs",
+    psets: ["Hello (Python)", "Mario (Python)", "Credit (Python)", "Readability", "DNA"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/6/hello/",
+      "https://cs50.harvard.edu/x/psets/6/mario/more/",
+      "https://cs50.harvard.edu/x/psets/6/credit/",
+      "https://cs50.harvard.edu/x/psets/6/readability/",
+      "https://cs50.harvard.edu/x/psets/6/dna/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/6/",
+    psetLink: "https://cs50.harvard.edu/x/psets/6/",
+    pmNote: "⭐ Spend double the time here. Write scripts for real work: parse Excel reports, automate data cleanup."
+  },
+  {
+    label: "Week 7", title: "SQL", lang: "SQL", roi: "high",
+    topics: "SQLite, SELECT, JOIN, GROUP BY, indexes, injection attacks",
+    psets: ["Songs", "Movies", "Fiftyville"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/7/songs/",
+      "https://cs50.harvard.edu/x/psets/7/movies/",
+      "https://cs50.harvard.edu/x/psets/7/fiftyville/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/7/",
+    psetLink: "https://cs50.harvard.edu/x/psets/7/",
+    pmNote: "⭐ Fiftyville is an SQL mystery — exactly how fraud analysts think. Never skip this pset."
+  },
+  {
+    label: "Week 8", title: "HTML/CSS/JS", lang: "HTML", roi: "high",
+    topics: "HTML, CSS, JavaScript, DOM, events, forms, AJAX",
+    psets: ["Trivia", "Homepage"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/8/trivia/",
+      "https://cs50.harvard.edu/x/psets/8/homepage/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/8/",
+    psetLink: "https://cs50.harvard.edu/x/psets/8/",
+    pmNote: "Build your homepage as a tool prototype — a fee calculator, a rate comparison page."
+  },
+  {
+    label: "Week 9", title: "Flask", lang: "Python", roi: "high",
+    topics: "Flask, routes, Jinja, sessions, REST, databases",
+    psets: ["Birthdays", "Finance"],
+    psetLinks: [
+      "https://cs50.harvard.edu/x/psets/9/birthdays/",
+      "https://cs50.harvard.edu/x/psets/9/finance/"
+    ],
+    weekLink: "https://cs50.harvard.edu/x/weeks/9/",
+    psetLink: "https://cs50.harvard.edu/x/psets/9/",
+    pmNote: "⭐ Finance is a full stock-trading app — the closest pset to real banking software. Don't rush it."
+  },
+  {
+    label: "Final", title: "Your Project", lang: "Any", roi: "high",
+    topics: "Build something real that solves a problem at work",
+    psets: ["Submit via cs50.me"],
+    psetLinks: ["https://cs50.harvard.edu/x/project/"],
+    weekLink: "https://cs50.harvard.edu/x/seminars/",
+    psetLink: "https://cs50.harvard.edu/x/project/",
+    pmNote: "Ideas: regulatory deadline tracker, fee simulator, loan product comparer, internal dashboard."
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+function loadState() {
+  try {
+    const raw = localStorage.getItem('cs50coach_v2');
+    return raw ? JSON.parse(raw) : {};
+  } catch(e) { return {}; }
+}
+function saveState() {
+  try { localStorage.setItem('cs50coach_v2', JSON.stringify(S)); } catch(e) {}
+}
+let S = loadState();
+if (!S.weekStatus) S.weekStatus = WEEKS.map(() => 'todo');
+if (!S.activity) S.activity = {};
+if (!S.reminders) S.reminders = [
+  { id: 1, label: 'Morning study block — pset time', day: 'Sat', time: '07:00' },
+  { id: 2, label: 'Evening lecture review', day: 'Wed', time: '20:30' }
+];
+if (!S.notes) S.notes = [];
+if (!S.notifications) S.notifications = [
+  { id: 1, type: 'blue', icon: 'ti-star', title: 'Welcome to your CS50 coach!', sub: 'Tap any week card to mark it active → done. Set a reminder and start Week 0.', time: 'now', dismissed: false },
+  { id: 2, type: 'amber', icon: 'ti-clock', title: 'Saturday 07:00 study block', sub: 'Your first session is set. Week 0 (Scratch) takes about 1–2 hours.', time: 'upcoming', dismissed: false },
+  { id: 3, type: 'green', icon: 'ti-bulb', title: "Week 6 Python is your ROI peak", sub: "When you get there, spend double the usual time. The payoff at work is immediate.", time: '', dismissed: false },
+  { id: 4, type: 'blue', icon: 'ti-award', title: 'CS50x 2026 deadline: 31 Dec 2026', sub: 'At 5 hrs/week you can finish by November. Plenty of buffer.', time: '', dismissed: false }
+];
+if (S.selectedNoteWeek === undefined) S.selectedNoteWeek = 0;
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+const TAB_IDS = ['progress','notifications','reminders','notes','coach'];
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', TAB_IDS[i] === t));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  if (t === 'notifications') renderNotifs();
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────
+function renderProgress() {
+  const done = S.weekStatus.filter(s => s === 'done').length;
+  const pct = Math.round(done / WEEKS.length * 100);
+  document.getElementById('stat-weeks').textContent = done;
+  document.getElementById('stat-pct').textContent = pct + '%';
+
+  // streak
+  const today = new Date();
+  let streak = 0;
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const k = d.toISOString().slice(0,10);
+    if (S.activity[k]) streak++;
+    else if (i > 0) break;
+  }
+  document.getElementById('stat-streak').textContent = streak;
+
+  // 7-day
+  const srow = document.getElementById('streak-row');
+  const DNAMES = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  let html = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const k = d.toISOString().slice(0,10);
+    const dn = DNAMES[d.getDay()];
+    const cls = i === 0 ? 'sday-today' : (S.activity[k] ? 'sday-done' : 'sday-miss');
+    html += `<div class="sday ${cls}" title="${k}">${dn}</div>`;
+  }
+  for (let i = 1; i <= 3; i++) html += `<div class="sday sday-future"></div>`;
+  srow.innerHTML = html;
+
+  // week cards
+  const grid = document.getElementById('week-grid');
+  const firstTodo = S.weekStatus.findIndex(s => s !== 'done');
+  html = '';
+  WEEKS.forEach((w, i) => {
+    const s = S.weekStatus[i];
+    const isCurrent = s === 'active' || (s === 'todo' && i === firstTodo);
+    let badgeClass, badgeText;
+    if (s === 'done') { badgeClass = 'badge-done'; badgeText = '<i class="ti ti-check"></i> done'; }
+    else if (isCurrent) { badgeClass = 'badge-active'; badgeText = '▶ current'; }
+    else if (w.roi === 'high') { badgeClass = 'badge-high'; badgeText = '⭐ high ROI'; }
+    else { badgeClass = 'badge-todo'; badgeText = 'todo'; }
+    const pct2 = s === 'done' ? 100 : (isCurrent ? 45 : 0);
+    const psetPreview = w.psets.slice(0,2).join(', ') + (w.psets.length > 2 ? '…' : '');
+    html += `<div class="week-card ${isCurrent ? 'current' : ''} ${s === 'done' ? 'done' : ''}" onclick="cycleWeek(${i})">
+      <div class="wk-label">${w.label} · ${w.lang}</div>
+      <div class="wk-title">${w.title}</div>
+      <div class="wk-psets">${psetPreview}</div>
+      <span class="wk-badge ${badgeClass}">${badgeText}</span>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct2}%"></div></div>
+      <div class="wk-links">
+        <a class="wk-link" href="${w.weekLink}" target="_blank" onclick="event.stopPropagation()"><i class="ti ti-external-link"></i> Lecture</a>
+        <a class="wk-link" href="${w.psetLink}" target="_blank" onclick="event.stopPropagation()"><i class="ti ti-external-link"></i> Pset</a>
+      </div>
+    </div>`;
+  });
+  grid.innerHTML = html;
+
+  updateBadge();
+}
+
+function cycleWeek(i) {
+  const cycle = ['todo', 'active', 'done'];
+  S.weekStatus[i] = cycle[(cycle.indexOf(S.weekStatus[i]) + 1) % cycle.length];
+  const today = new Date().toISOString().slice(0,10);
+  S.activity[today] = true;
+  if (S.weekStatus[i] === 'done') {
+    const label = WEEKS[i].label;
+    const next = WEEKS[i+1];
+    S.notifications.unshift({
+      id: Date.now(), type: 'green', icon: 'ti-trophy',
+      title: `${label} done — great work!`,
+      sub: next ? `Up next: ${next.label} ${next.title}. ${next.pmNote}` : 'You finished CS50x! Time to submit the final project.',
+      time: 'just now', dismissed: false
+    });
+  }
+  saveState();
+  renderProgress();
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────────────
+function updateBadge() {
+  const n = S.notifications.filter(n => !n.dismissed).length;
+  const badge = document.getElementById('notif-badge');
+  badge.textContent = n;
+  badge.style.display = n > 0 ? 'inline' : 'none';
+}
+
+function renderNotifs() {
+  const list = document.getElementById('notif-list');
+  const visible = S.notifications.filter(n => !n.dismissed);
+  if (!visible.length) {
+    list.innerHTML = `<div class="empty-state"><i class="ti ti-check"></i>All clear — no notifications</div>`;
+    return;
+  }
+  list.innerHTML = visible.map(n => `
+    <div class="notif-card" id="notif-${n.id}">
+      <div class="notif-icon ni-${n.type}"><i class="ti ${n.icon}"></i></div>
+      <div class="notif-body">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-sub">${n.sub}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
+        <span class="notif-time">${n.time}</span>
+        <button class="dismiss-btn" onclick="dismissNotif(${n.id})" aria-label="Dismiss"><i class="ti ti-x"></i></button>
+      </div>
+    </div>`).join('');
+  updateBadge();
+}
+
+function dismissNotif(id) {
+  const n = S.notifications.find(n => n.id === id);
+  if (n) n.dismissed = true;
+  saveState();
+  renderNotifs();
+  updateBadge();
+}
+
+// ── REMINDERS ─────────────────────────────────────────────────────────────
+function addReminder() {
+  const label = document.getElementById('rem-label').value.trim();
+  const day = document.getElementById('rem-day').value;
+  const time = document.getElementById('rem-time').value;
+  if (!label) { document.getElementById('rem-label').focus(); return; }
+  S.reminders.push({ id: Date.now(), label, day, time });
+  document.getElementById('rem-label').value = '';
+  S.notifications.unshift({
+    id: Date.now()+1, type: 'blue', icon: 'ti-bell',
+    title: `Reminder set: "${label}"`,
+    sub: `Every ${day} at ${time}`,
+    time: 'just now', dismissed: false
+  });
+  saveState();
+  renderReminders();
+  updateBadge();
+}
+
+function deleteReminder(id) {
+  S.reminders = S.reminders.filter(r => r.id !== id);
+  saveState();
+  renderReminders();
+}
+
+function renderReminders() {
+  const list = document.getElementById('reminder-list');
+  if (!S.reminders.length) {
+    list.innerHTML = `<div class="empty-state"><i class="ti ti-bell-off"></i>No reminders yet</div>`;
+    return;
+  }
+  list.innerHTML = S.reminders.map(r => `
+    <div class="reminder-item">
+      <div class="r-dot"></div>
+      <div class="r-label">${r.label}</div>
+      <div class="r-time">${r.day} ${r.time}</div>
+      <button class="r-del" onclick="deleteReminder(${r.id})" aria-label="Delete"><i class="ti ti-trash"></i></button>
+    </div>`).join('');
+}
+
+// ── NOTES ─────────────────────────────────────────────────────────────────
+function renderWeekTags() {
+  document.getElementById('week-tags').innerHTML = WEEKS.map((w,i) =>
+    `<div class="tag-chip ${S.selectedNoteWeek===i?'sel':''}" onclick="selectTag(${i})">${w.label}</div>`
+  ).join('');
+}
+function selectTag(i) { S.selectedNoteWeek = i; renderWeekTags(); }
+
+function addNote() {
+  const text = document.getElementById('note-input').value.trim();
+  if (!text) return;
+  S.notes.unshift({
+    id: Date.now(), week: S.selectedNoteWeek, text,
+    date: new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'2-digit' })
+  });
+  document.getElementById('note-input').value = '';
+  saveState();
+  renderNotes();
+}
+
+function deleteNote(id) {
+  S.notes = S.notes.filter(n => n.id !== id);
+  saveState();
+  renderNotes();
+}
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  if (!S.notes.length) {
+    list.innerHTML = `<div class="empty-state"><i class="ti ti-notes"></i>No notes yet — jot down your first insight</div>`;
+    return;
+  }
+  list.innerHTML = S.notes.map(n => `
+    <div class="note-card">
+      <div class="note-meta">
+        <span class="note-week-tag">${WEEKS[n.week].label}: ${WEEKS[n.week].title}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="note-date">${n.date}</span>
+          <button class="note-del" onclick="deleteNote(${n.id})" aria-label="Delete"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      <div class="note-text">${n.text.replace(/</g,'&lt;')}</div>
+    </div>`).join('');
+}
+
+// ── COACH ─────────────────────────────────────────────────────────────────
+let coachBusy = false;
+
+function getCurrentWeekLabel() {
+  const active = S.weekStatus.indexOf('active');
+  const done = S.weekStatus.filter(s => s === 'done').length;
+  const idx = active >= 0 ? active : Math.min(done, WEEKS.length - 1);
+  return `${WEEKS[idx].label} (${WEEKS[idx].title})`;
+}
+
+function getCurrentWeekNote() {
+  const active = S.weekStatus.indexOf('active');
+  const done = S.weekStatus.filter(s => s === 'done').length;
+  const idx = active >= 0 ? active : Math.min(done, WEEKS.length - 1);
+  return WEEKS[idx].pmNote;
+}
+
+const PROMPTS = {
+  focus: w => `I'm a banking PM in Vietnam studying CS50x 2026. I'm currently on ${w}. In 3-4 sentences, what's the single most important concept from this week for my role, and what should I pay extra attention to in the psets?`,
+  project: w => `I'm a banking PM doing CS50x, currently on ${w}. Suggest one very specific mini-project I could build with what I've learned so far that would genuinely impress my banking colleagues. Be concrete: name the tool, what it does, and what tech it uses. Max 80 words.`,
+  behind: w => `I'm a banking PM studying CS50x and I'm falling behind. I'm on ${w}. Give me a blunt, realistic 4-sentence pep talk — acknowledge the struggle, skip the fluff, and end with one specific action I can take tonight.`,
+  devs: w => `I'm a banking PM on CS50x ${w}. How should I change how I work with my engineering team now that I'm learning to code? Give 3 very specific, practical changes I can make to how I write tickets, run standups, or give feedback. Be concrete.`
+};
+
+async function askCoach(btn, type) {
+  if (coachBusy) return;
+  const w = getCurrentWeekLabel();
+  const prompt = PROMPTS[type](w);
+  await runCoach(prompt, btn);
+}
+
+async function askCustom() {
+  if (coachBusy) return;
+  const q = document.getElementById('custom-q').value.trim();
+  if (!q) return;
+  const w = getCurrentWeekLabel();
+  const prompt = `I'm a banking PM in Vietnam studying CS50x 2026, currently on ${w}. ${q}`;
+  await runCoach(prompt, null);
+  document.getElementById('custom-q').value = '';
+}
+
+async function runCoach(prompt, btn) {
+  coachBusy = true;
+  if (btn) btn.disabled = true;
+  document.querySelectorAll('.quick-prompt-btn').forEach(b => b.disabled = true);
+  const resp = document.getElementById('coach-response');
+  resp.style.display = 'block';
+  resp.innerHTML = '<span class="thinking">Thinking...</span>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: "You are a sharp, no-fluff CS50 accountability coach for a banking product manager in Vietnam who is learning to code in 2026. Keep answers under 120 words. Be direct and practical. No bullet points — flowing prose only. Never be preachy or over-encouraging.",
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const d = await res.json();
+    resp.textContent = d.content?.[0]?.text || 'No response received.';
+  } catch(e) {
+    resp.textContent = "Couldn't reach the coach — check your connection and try again.";
+  }
+  coachBusy = false;
+  document.querySelectorAll('.quick-prompt-btn').forEach(b => b.disabled = false);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderProgress();
+renderNotifs();
+renderReminders();
+renderWeekTags();
+renderNotes();
+</script>
+</body>
+</html>
